@@ -414,8 +414,8 @@ function sortEntries (entries, { searchString = null } = {}) {
     let sortedEntries = entries;
     // filter by searchString
     if (searchString) {
-        sortedEntries = sortedEntries.filter(({ node: { title, alternative_titles }}) => {
-            const compareTo = menuMALOptions.logAltTitleFirst ? (alternative_titles[menuMALOptions.altTitleLangCode] || title) : title;
+        sortedEntries = sortedEntries.filter((entry) => {
+            const compareTo = getPreferredTitle(entry);
             return isMatchingAtStart(searchString, compareTo);
         });
     }
@@ -513,7 +513,7 @@ async function updateEntryMenu (entry, l = null, logAuthURL = null) {
         const s_toggleEntry = entryExists ? [MAL.ENTRY_DELETE, 'Delete entry from lists'] : [MAL.ENTRY_ADD, 'Add entry to lists'];
         const s_log         = [COMMANDS.LOG, 'Log entry'];
 
-        const s_title = menuMALOptions.logAltTitleFirst ? (alternative_titles[menuMALOptions.altTitleLangCode] || title) : title;
+        const s_title = getPreferredTitle(draft);
         const header  = `${entryExists ? 'UPDATE' : 'ADD'} - ${s_title} (${capitalFirstLetterString(getTypeString(draft))})`;
         const optionsArray = [
             '-', '_',
@@ -1227,9 +1227,9 @@ async function editOrAddEntriesFromSearchResults (finalResults, lists, logAuthUR
         // 2 → Tobacco to Hai * Anime
         // 3 → Heart Cocktail * Anime 
         const formatTitle = (entry) => {
-            const title          = entry.node.title;
-            const typeLabel      = getType(entry) === ANIME ? '* Anime' : '* Manga';
-            const formattedTitle = `${title} ${typeLabel}`; 
+            const s_title = getPreferredTitle(entry); 
+            const typeLabel = getType(entry) === ANIME ? '* Anime' : '* Manga';
+            const formattedTitle = `${s_title} ${typeLabel}`; 
             return [index++, formattedTitle];
         };
 
@@ -1272,6 +1272,14 @@ async function editOrAddEntriesFromSearchResults (finalResults, lists, logAuthUR
             MESSAGE.print(MESSAGE.INVALID_INPUT);
         }
     }
+}
+
+function getPreferredTitle (entry) {
+    const { title, alternative_titles } = entry.node;
+    const { logAltTitleFirst, altTitleLangCode } = menuMALOptions;
+    return logAltTitleFirst 
+        ? (alternative_titles[altTitleLangCode] || title) 
+        : title
 }
 
 export { menuMAL, updateEntryMenu, editOrAddEntriesFromSearchResults };
